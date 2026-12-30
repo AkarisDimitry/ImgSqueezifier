@@ -9,7 +9,7 @@ Installation
    pip install git+https://github.com/AkarisDimitry/ImgSqueezifier.git
    imgsqueezifier --dir images --recursive --size 800 600 --fit --weight 40000 --workers 4
 
-Combine a dimension limit with a byte budget. ``--fit`` preserves the aspect ratio, ``--output-dir`` preserves the input tree, and ``--workers`` enables Python batch concurrency. By default, output names receive a resized_ prefix and existing results are protected. Source changes occur only when explicitly requested and after successful output publication.
+Combine a dimension limit with a byte budget. ``--fit`` preserves the aspect ratio, ``--output-dir`` preserves the input tree, and ``--workers`` enables Python batch concurrency. By default, output names receive a ``resized_`` prefix and existing results are protected. Source changes occur only when explicitly requested and after successful output publication.
 
 Native application
 ------------------
