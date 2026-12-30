@@ -1,11 +1,11 @@
 """Image encoding, measured byte limits, and safe batch processing."""
 
+import math
+import os
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
 from io import BytesIO
 from pathlib import Path
-import math
-import os
 from tempfile import NamedTemporaryFile
 
 from PIL import Image, ImageOps

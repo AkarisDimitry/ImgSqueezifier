@@ -1,6 +1,7 @@
 """Command-line interface."""
 
 import argparse
+
 from .core import explore_directory
 
 
