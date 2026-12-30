@@ -1,161 +1,72 @@
-# Batch Image Resizer
+# ImgSqueezifier
 
-<img src="https://github.com/AkarisDimitry/ImgSqueezifier/assets/34775621/0468430a-58e6-4a69-af9f-f1b10f280a90" alt="DALL·E 2023-10-19 04 48 03 - Photo logo" width="200" height="200">
+A batch image optimizer for Python and native C++. Resize JPEG, PNG and WebP files and enforce a maximum **actual encoded file size**. The Python API supports parallel batch processing, aspect-preserving dimensions, and measured compression statistics.
 
-## Overview
+[Documentation](https://akarisdimitry.github.io/ImgSqueezifier/) · [Gallery](https://akarisdimitry.github.io/ImgSqueezifier/gallery.html)
 
-This Python script offers a comprehensive utility for batch resizing of image files in a specified directory. It leverages the Python Imaging Library (PIL) for image manipulation and the `os` library for file and directory operations. The script provides functionalities for specifying target dimensions, file weight, and supports recursive directory resizing. Additionally, it includes an optional flag for the removal of original images after resizing.
+![Measured compression across different byte budgets](examples/results/compression.gif)
 
 ## Installation
 
-To install the required packages, run:
-
 ```bash
-pip install Pillow
+pip install git+https://github.com/AkarisDimitry/ImgSqueezifier.git
+imgsqueezifier --dir my_images --recursive --size 800 600 --fit --weight 40000 --workers 4
 ```
 
-## Functionality Breakdown
+From a source checkout, `pip install -e .` or run `python main.py`.
 
-### `resize_image()`
+## Python API
 
-This function takes care of the core resizing task. It accepts the path of the image to be resized, the output path, target dimensions, target file weight, and an optional flag to remove the original image.
+```python
+from imgsqueezifier import resize_image, explore_directory
 
-### `explore_directory()`
+result = resize_image("photo.png", "photo.jpg", target_size=(800, 600),
+                      target_weight=40000, keep_aspect=True)
+print(result.size, result.encoded_bytes, result.savings)
 
-This function walks through the specified directory, identifies image files, and then calls `resize_image()` on each one. It can also optionally traverse subdirectories.
+results = explore_directory("images", recursive=True, target_weight=50000,
+                            output_dir="optimized", workers=4)
+```
 
-### Command-Line Arguments
+For in-memory use, `encode_image(PIL.Image, format="JPEG", target_weight=40000)` returns encoded bytes, dimensions, quality and format.
 
-- `--dir`: Specifies the directory to explore.
-- `--recursive`: Optional flag to explore subdirectories.
-- `--size`: Specifies the target dimensions as two integers.
-- `--weight`: Specifies the target file weight in bytes.
-- `--remove`: Optional flag to remove original images after resizing.
+| Option | Behavior |
+| --- | --- |
+| `--size W H` | Exact dimensions; with `--fit`, preserve aspect ratio within the bounding box |
+| `--weight BYTES` | Hard maximum encoded bytes, possibly reducing quality and dimensions |
+| `--quality`, `--min-quality` | Initial and minimum JPEG/WebP quality |
+| `--recursive` | Snapshot nested image paths before processing |
+| `--output-dir` | Separate output hierarchy; default adds `resized_` prefixes |
+| `--workers` | Number of parallel Python workers |
+| `--overwrite`, `--remove` | Explicitly replace existing outputs or remove originals after successful writes |
 
-## Usage Examples
+JPEG and WebP use a measured quality search before reducing dimensions. PNG uses lossless compression and reduces dimensions if necessary. Each result is encoded from the original prepared image to avoid cumulative resizing. Impossible budgets fail without removing the input. PNG alpha is preserved and JPEG transparency is composited on white by the Python backend. The Python backend applies EXIF orientation; animated files are rejected.
 
-1. Resize images to 300x300 pixels:
-   ```
-   python script.py --dir my_images --size 300 300
-   ```
-   
-2. Resize images to approximately 20,000 bytes:
-   ```
-   python script.py --dir my_images --weight 20000
-   ```
-   
-3. Resize images in a directory and its subdirectories to 300x300 pixels:
-   ```
-   python script.py --dir my_images --size 300 300 --recursive
-   ```
-   
-4. Resize images in a directory and its subdirectories to 20,000 bytes:
-   ```
-   python script.py --dir my_images --weight 20000 --recursive
-   ```
-   
-5. Resize images to 300x300 pixels and a weight of 20,000 bytes:
-   ```
-   python script.py --dir my_images --size 300 300 --weight 20000
-   ```
+## Native C++ API and CLI
 
-6. Remove original images after resizing:
-   ```
-   python script.py --dir my_images --size 300 300 --remove
-   ```
-   
-7. Resize images to 400x400 pixels:
-   ```
-   python script.py --dir my_images --size 400 400
-   ```
-   
-8. Resize images to approximately 25,000 bytes:
-   ```
-   python script.py --dir my_images --weight 25000
-   ```
-   
-9. Resize images in a directory and its subdirectories, and remove originals:
-   ```
-   python script.py --dir my_images --size 300 300 --recursive --remove
-   ```
-   
-10. Resize images to 200x200 pixels and approximately 15,000 bytes:
-    ```
-    python script.py --dir my_images --size 200 200 --weight 15000
-    ```
+Install CMake 3.18+ and OpenCV 4 development headers.
 
-## Additional Technical Notes
+```bash
+cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
+cmake --build build --parallel
+build/imgsqueezifier-cpp --dir my_images --size 800 600 --fit --weight 40000
+ctest --test-dir build --output-on-failure
+```
 
-- The weight-based resizing is an approximation. It uses a linear extrapolation based on the original file size, which may not be precise due to compression algorithms.
-- The script is designed to handle `.png`, `.jpg`, and `.jpeg` files by default. Further extensions
+The library target `imgsqueezifier_native` exports `imgsqueezifier::Options`, `Result` and `resize_image` in `native/include/imgsqueezifier.hpp`. The native backend uses OpenCV's decoded pixel orientation and encoders. The Python CLI additionally supports parallel workers and EXIF-aware processing.
 
-## C++ Version
+Both backends protect existing destinations by default through exclusive file publication on hard-link-capable filesystems. Explicit overwrite is available. Metadata is not retained by default. A lower byte budget can reduce output resolution.
 
-### Installation
+## Verification and gallery
 
-#### Windows
+```bash
+pip install -e ".[dev,docs,examples]"
+pytest
+ruff check src tests examples main.py
+python examples/render_gallery.py
+sphinx-build -W -b html docs/source docs/_build/html
+```
 
-1. Install OpenCV using the official [OpenCV for Windows Guide](https://docs.opencv.org/master/d3/d52/tutorial_windows_install.html).
-2. Configure your project to include the OpenCV headers and libraries. You can use CMake or directly configure it in your IDE.
+The gallery uses a synthetic pastel image and 60 measured JPEG encodings. The animation displays decoded images, pixel differences, actual file sizes, selected quality and resolution.
 
-#### Ubuntu
-
-1. Open a terminal and run:
-
-   ```bash
-   sudo apt-get update
-   sudo apt-get install libopencv-dev
-   ```
-
-#### macOS
-
-1. Install Homebrew if you haven't:
-
-   ```bash
-   /bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)"
-   ```
-
-2. Install OpenCV:
-
-   ```bash
-   brew install opencv
-   ```
-
-### Compilation
-
-#### Windows
-
-1. Open your IDE and configure the project to use OpenCV.
-2. Build the project.
-
-#### Ubuntu
-
-1. Open a terminal and navigate to the directory containing your C++ file.
-2. Run:
-
-   ```bash
-   g++ your_file.cpp -o output_name `pkg-config --cflags --libs opencv4`
-   ```
-
-#### macOS
-
-1. Open a terminal and navigate to the directory containing your C++ file.
-2. Run:
-
-   ```bash
-   g++ your_file.cpp -o output_name `pkg-config --cflags --libs opencv4`
-   ```
-
-### Usage
-
-Replace the placeholders in the `main()` function with appropriate command-line arguments (this part is to be implemented).
-
-1. To execute the program, run:
-
-   ```bash
-   ./output_name
-   ```
-
-#### Examples
-
-Usage examples remain similar to the Python version; however, the command-line argument parsing is yet to be implemented in the C++ version.
+Distributed under the [MIT license](LICENSE).

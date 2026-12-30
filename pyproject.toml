@@ -1,0 +1,31 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "imgsqueezifier"
+version = "0.2.0"
+description = "Batch image resizing and measured file-size optimization"
+readme = "README.md"
+requires-python = ">=3.10"
+license = {file = "LICENSE"}
+dependencies = ["Pillow>=10"]
+authors = [{name = "Juan Manuel Lombardi"}]
+
+[project.scripts]
+imgsqueezifier = "imgsqueezifier.cli:main"
+
+[project.optional-dependencies]
+dev = ["pytest>=8", "ruff"]
+docs = ["sphinx", "sphinx-rtd-theme"]
+examples = ["matplotlib>=3.7", "numpy>=1.24"]
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+pythonpath = ["src"]
+testpaths = ["tests"]
+
+[tool.ruff]
+line-length = 100
